@@ -3,7 +3,21 @@ import { html, useState } from './lib.js';
 import { db } from './data.js';
 import { appBase, toast, ask, useLoad } from './ui.js';
 
-const QR_LIB = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/+esm';
+// QR maker: the npm file itself (not a generated build), locked by its SHA-384 hash.
+const QR_LIB = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+const QR_SRI = 'sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k';
+let qrLoading;
+const loadQr = () =>
+  (qrLoading ||= new Promise((resolve, reject) => {
+    if (window.qrcode) return resolve({ default: window.qrcode });
+    const s = document.createElement('script');
+    s.src = QR_LIB;
+    s.integrity = QR_SRI;
+    s.crossOrigin = 'anonymous';
+    s.onload = () => resolve({ default: window.qrcode });
+    s.onerror = () => { qrLoading = null; reject(new Error('no connection')); };
+    document.head.appendChild(s);
+  }));
 
 export function Locations({ me }) {
   const { data, error, loading, reload } = useLoad(async () => {
@@ -92,7 +106,7 @@ function QR({ make, text }) {
 
 export function Labels({ preselect, startMode = 'items' }) {
   const { data, error, loading } = useLoad(async () => {
-    const [items, locations, lib] = await Promise.all([db.listItems(), db.listLocations(), import(QR_LIB)]);
+    const [items, locations, lib] = await Promise.all([db.listItems(), db.listLocations(), loadQr()]);
     return { items, locations, make: lib.default };
   });
   const [mode, setMode] = useState(startMode);

@@ -1,5 +1,16 @@
 // Live data source: Supabase (Postgres + logins). Same API as data-demo.js.
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+// The Supabase library: the file exactly as published on npm, locked by its SHA-384 hash,
+// so the browser refuses it if the copy on the CDN is ever tampered with.
+const { createClient } = await new Promise((resolve, reject) => {
+  if (window.supabase?.createClient) return resolve(window.supabase);
+  const s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
+  s.integrity = 'sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o';
+  s.crossOrigin = 'anonymous';
+  s.onload = () => resolve(window.supabase);
+  s.onerror = () => reject(new Error('Could not load the Supabase library'));
+  document.head.appendChild(s);
+});
 import { config } from '../config.js';
 
 // A password-reset link brings the person back with this marker in the address.
